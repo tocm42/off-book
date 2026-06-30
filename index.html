@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Off Book — learn your lines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.9.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --house:#15120E;        /* house lights down */
+    --house-2:#1F1A14;      /* panel */
+    --surface:#2A231B;      /* raised */
+    --ink:#F2E9DC;          /* script page */
+    --ink-dim:#B7AB99;
+    --muted:#8A7C68;
+    --gold:#E8A33D;         /* stage amber: another character */
+    --gold-soft:rgba(232,163,61,.16);
+    --cue:#36C46A;          /* GO green: your line */
+    --cue-soft:rgba(54,196,106,.16);
+    --curtain:#C0392B;      /* stop / standby */
+    --fem:#D98BA6;          /* girl voice tint */
+    --masc:#7FA8D9;         /* boy voice tint */
+    --line:rgba(242,233,220,.10);
+    --serif:'Fraunces',Georgia,serif;
+    --mono:'Courier Prime','Courier New',monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--house);
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:16px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100dvh;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 18px var(--transport-clearance, 280px)}
+
+  /* masthead */
+  header{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;padding:22px 0 14px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:linear-gradient(var(--house) 70%,rgba(21,18,14,0));z-index:5;
+  }
+  .brand h1{
+    font-family:var(--serif);font-weight:600;font-size:34px;line-height:.95;
+    margin:0;letter-spacing:-.01em;
+  }
+  .brand h1 em{font-style:italic;font-weight:500;color:var(--gold)}
+  .brand p{margin:4px 0 0;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .tabs{display:flex;gap:6px;flex:0 0 auto}
+  .tab{
+    font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    background:none;border:1px solid var(--line);color:var(--ink-dim);
+    padding:9px 13px;border-radius:2px;cursor:pointer;transition:.15s;
+  }
+  .tab[aria-selected="true"]{border-color:var(--gold);color:var(--ink);background:var(--gold-soft)}
+  .tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  /* generic bits */
+  .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .panel{background:var(--house-2);border:1px solid var(--line);border-radius:4px;padding:18px;margin:18px 0}
+  label.fld{display:block;margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+  textarea,select,input[type=text]{
+    width:100%;background:var(--house);color:var(--ink);border:1px solid var(--line);
+    border-radius:3px;font-family:var(--mono);font-size:15px;padding:11px 12px;
+  }
+  textarea{min-height:200px;line-height:1.6;resize:vertical}
+  select{cursor:pointer}
+  textarea:focus,select:focus,input:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+  .hint{font-size:13px;color:var(--muted);line-height:1.55}
+  .hint code{background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--gold);font-size:12px}
+
+  .btn,.tab,.mode,.iconbtn{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .btn{
+    font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--surface);color:var(--ink);border:1px solid var(--line);
+    padding:14px 18px;border-radius:3px;cursor:pointer;transition:.15s;min-height:48px;
+  }
+  .btn:hover{border-color:var(--gold)}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .btn.primary{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1 1 auto}
+
+  /* cast voice assignment */
+  .cast{display:grid;gap:10px;margin-top:6px}
+  .castrow{display:grid;grid-template-columns:minmax(60px,1fr) auto minmax(0,1.3fr);gap:8px;align-items:center}
+  .genbtn{
+    font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+    background:none;border:1px solid var(--line);color:var(--muted);
+    padding:9px 8px;border-radius:99px;cursor:pointer;min-height:40px;min-width:60px;text-align:center;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  }
+  .genbtn.f{border-color:var(--fem);color:var(--fem)}
+  .genbtn.m{border-color:var(--masc);color:var(--masc)}
+  .castrow .name{font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+  .you-pill{font-size:9px;letter-spacing:.14em;background:var(--cue-soft);color:var(--cue);border:1px solid var(--cue);padding:2px 6px;border-radius:99px}
+
+  /* ===== REHEARSE ===== */
+  #rehearse{display:none}
+  .stage{text-align:center;padding:10px 0 4px}
+
+  .cue{
+    --c:var(--muted);
+    width:clamp(140px,42vw,180px);height:clamp(140px,42vw,180px);border-radius:50%;margin:6px auto 14px;
+    background:radial-gradient(circle at 50% 38%, color-mix(in srgb,var(--c) 70%, #000), color-mix(in srgb,var(--c) 20%, #000));
+    border:2px solid color-mix(in srgb,var(--c) 60%, #000);
+    box-shadow:0 0 0 0 transparent;transition:--c .25s, box-shadow .25s;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .cue::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 42% 30%, rgba(255,255,255,.35), transparent 45%)}
+  .cue.amber{--c:var(--gold);box-shadow:0 0 38px -6px var(--gold)}
+  .cue.green{--c:var(--cue);box-shadow:0 0 48px -4px var(--cue);animation:pulse 1.1s ease-in-out infinite}
+  .cue.done{--c:var(--gold)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 30px -8px var(--cue)}50%{box-shadow:0 0 60px 2px var(--cue)}}
+  @media (prefers-reduced-motion:reduce){.cue.green{animation:none}}
+
+  .cuelabel{font-family:var(--serif);font-size:15px;letter-spacing:.04em;color:var(--ink-dim);min-height:22px}
+  .cuelabel.go{color:var(--cue);font-weight:600;font-size:22px;letter-spacing:.02em}
+  .cuelabel.other{color:var(--gold)}
+
+  .scriptview{margin:22px 0 8px;min-height:120px}
+  .ln{padding:10px 12px;border-left:2px solid transparent;margin:2px 0;border-radius:0 4px 4px 0;opacity:.45;transition:.2s}
+  .ln.active{opacity:1;background:var(--house-2);border-left-color:var(--gold)}
+  .ln.active.mine{border-left-color:var(--cue)}
+  .ln .sp{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .ln.mine .sp{color:var(--cue)}
+  .ln.active.mine .sp{color:var(--cue)}
+  .ln .tx{font-size:17px;line-height:1.55;color:var(--ink)}
+  .ln.dir .tx{font-style:italic;color:var(--muted);font-size:15px}
+  .ln .tx .paren{font-style:italic;color:var(--muted)}
+  .ln.hidden .tx{color:transparent;position:relative}
+  .ln.hidden .tx::after{content:attr(data-mask);color:var(--muted);position:absolute;left:0;letter-spacing:.05em}
+
+  /* transport docked to bottom */
+  .transport{
+    position:fixed;left:0;right:0;bottom:0;z-index:8;
+    background:linear-gradient(rgba(21,18,14,0),var(--house) 26%);
+    padding:18px 18px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .transport .inner{max-width:760px;margin:0 auto}
+  .mainctrls{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:10px}
+  .iconbtn{
+    width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .iconbtn:hover{border-color:var(--gold)}
+  .iconbtn.play{width:66px;height:66px;background:var(--gold);color:#1a1408;border-color:var(--gold);font-size:26px}
+  .iconbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .myturn{display:flex;gap:10px;justify-content:center;margin-bottom:10px}
+  .myturn .btn{flex:1 1 auto;max-width:230px}
+  .myturn .btn.go{background:var(--cue);color:#06210f;border-color:var(--cue);font-weight:700}
+  .modes{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+  .mode{
+    font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    background:none;border:1px solid var(--line);padding:7px 11px;border-radius:99px;cursor:pointer;
+  }
+  .mode[aria-pressed="true"]{color:var(--ink);border-color:var(--gold);background:var(--gold-soft)}
+  .rate{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .rate input{width:160px;accent-color:var(--gold)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px}
+
+  /* hands-free row */
+  .handsfree{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .toggle{
+    display:inline-flex;align-items:center;gap:9px;cursor:pointer;
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);
+    border:1px solid var(--line);padding:9px 13px;border-radius:99px;min-height:42px;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  }
+  .toggle[aria-pressed="true"]{border-color:var(--cue);color:var(--ink);background:var(--cue-soft)}
+  .toggle .dot{width:30px;height:17px;border-radius:99px;background:var(--surface);border:1px solid var(--line);position:relative;transition:.18s;flex:0 0 auto}
+  .toggle .dot::after{content:"";position:absolute;top:1px;left:1px;width:13px;height:13px;border-radius:50%;background:var(--muted);transition:.18s}
+  .toggle[aria-pressed="true"] .dot{background:var(--cue);border-color:var(--cue)}
+  .toggle[aria-pressed="true"] .dot::after{left:14px;background:#06210f}
+  .pace{display:none;align-items:center;gap:4px}
+  .pace.on{display:inline-flex}
+  .pace .lbl{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+  .pacebtn{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:none;border:1px solid var(--line);padding:8px 11px;border-radius:99px;cursor:pointer;min-height:40px}
+  .pacebtn[aria-pressed="true"]{color:var(--ink);border-color:var(--cue);background:var(--cue-soft)}
+
+  /* ── My Lines bottom sheet ── */
+  .ml-overlay{
+    position:fixed;inset:0;z-index:20;
+    background:rgba(10,8,5,.75);backdrop-filter:blur(4px);
+    display:flex;flex-direction:column;justify-content:flex-end;
+    opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  .ml-overlay.open{opacity:1;pointer-events:all}
+  .ml-sheet{
+    background:var(--house-2);border-top:1px solid var(--line);
+    border-radius:14px 14px 0 0;max-height:78dvh;display:flex;flex-direction:column;
+    transform:translateY(100%);transition:transform .28s cubic-bezier(.22,1,.36,1);
+  }
+  .ml-overlay.open .ml-sheet{transform:translateY(0)}
+  .ml-head{
+    flex:0 0 auto;display:flex;align-items:center;gap:10px;
+    padding:14px 16px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;
+  }
+  .ml-title{font-family:var(--serif);font-weight:600;font-size:20px;flex:0 0 auto;margin-right:auto}
+  .ml-close{
+    width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink-dim);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    flex:0 0 auto;touch-action:manipulation;
+  }
+  .ml-close:hover{border-color:var(--gold);color:var(--ink)}
+  .ml-runin{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ml-lbl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-right:3px;white-space:nowrap}
+  .ribtn{
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);background:none;border:1px solid var(--line);
+    padding:7px 10px;border-radius:99px;cursor:pointer;min-height:36px;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  }
+  .ribtn[aria-pressed="true"]{color:var(--ink);border-color:var(--gold);background:var(--gold-soft)}
+  .ml-body{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .ml-list{list-style:none;margin:0;padding:8px 0}
+  .ml-item{
+    display:flex;align-items:baseline;gap:10px;
+    padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:.1s;
+  }
+  .ml-item:last-child{border-bottom:none}
+  .ml-item:hover,.ml-item:active{background:var(--surface)}
+  .ml-item.current{background:var(--gold-soft)}
+  .ml-item.current .ml-words{color:var(--gold)}
+  .ml-num{
+    flex:0 0 36px;font-size:10px;letter-spacing:.12em;text-align:right;
+    color:var(--muted);font-family:var(--mono);line-height:1.4;
+  }
+  .ml-words{font-family:var(--mono);font-size:16px;line-height:1.45;color:var(--ink);flex:1}
+  .ml-words em{font-style:normal;color:var(--muted);font-size:13px;display:block;margin-top:2px}
+
+  /* ── My lines trigger button in transport ── */
+  .mylines-btn{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-dim);background:none;border:1px solid var(--line);
+    padding:9px 14px;border-radius:99px;cursor:pointer;margin-bottom:10px;min-height:40px;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:.15s;
+  }
+  .mylines-btn:hover{border-color:var(--gold);color:var(--ink)}
+  .mylines-btn .ml-count{
+    font-size:9px;background:var(--cue);color:#06210f;border-radius:99px;
+    padding:1px 7px;letter-spacing:.08em;font-weight:700;
+  }
+
+  /* phone-first refinements */
+  @media (max-width:560px){
+    .brand h1{font-size:30px}
+    .ln .tx{font-size:20px;line-height:1.5}
+    .cuelabel.go{font-size:26px}
+    .myturn .btn{font-size:13px;padding:16px}
+    .iconbtn{width:60px;height:60px;font-size:22px}
+    .iconbtn.play{width:74px;height:74px;font-size:30px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Off <em>Book</em></h1>
+      <p>Learn your lines</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" id="tab-setup" role="tab" aria-selected="true" aria-controls="setup">The book</button>
+      <button class="tab" id="tab-rehearse" role="tab" aria-selected="false" aria-controls="rehearse">Rehearse</button>
+    </div>
+  </header>
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup" role="tabpanel" aria-labelledby="tab-setup">
+    <div class="panel">
+      <p class="eyebrow">1 — Put the script in</p>
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn primary" id="docxBtn">Open a Word script (.docx / .dotx)</button>
+        <input type="file" id="docxInput" accept=".docx,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.wordprocessingml.template" style="display:none">
+        <span class="hint" id="docxMsg"></span>
+      </div>
+      <p class="hint" style="margin:0 0 16px">
+        Reads a <code>.docx</code> or <code>.dotx</code> straight from Word and uses the author's own formatting —
+        <strong style="color:var(--gold)">bold</strong> for the character speaking, <em style="color:var(--muted)">italics</em> for stage directions.
+        It drops the result below so you can check it over before rehearsing.
+      </p>
+      <label class="fld" for="script">…or type / paste it</label>
+      <textarea id="script" spellcheck="false"></textarea>
+      <p class="hint" style="margin-top:10px">
+        One line per speech, in the form <code>NAME: the words they say</code>.
+        A speech that runs over several lines just keeps going underneath — no need to repeat the name.
+        Anything in <code>(brackets)</code> on its own line is treated as a stage direction and is skipped in playback.
+      </p>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="parseBtn">Read the script in</button>
+        <button class="btn" id="demoBtn">Load demo scene</button>
+        <span class="hint" id="parseMsg" style="margin-left:auto"></span>
+      </div>
+    </div>
+
+    <div class="panel" id="castPanel" style="display:none">
+      <p class="eyebrow">2 — Cast it</p>
+      <label class="fld" for="meSelect">Which part is yours?</label>
+      <select id="meSelect"></select>
+
+      <p class="eyebrow" style="margin-top:20px">3 — Give the others a voice</p>
+      <div class="cast" id="cast"></div>
+      <p class="hint" style="margin-top:12px">Voices come from your own device, so the list (and how good they sound) varies by phone, browser and computer.</p>
+
+      <div class="row" style="margin-top:18px">
+        <button class="btn primary grow" id="goRehearse">Go to rehearsal →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REHEARSE ============ -->
+  <section id="rehearse" role="tabpanel" aria-labelledby="tab-rehearse">
+    <div class="stage">
+      <div class="cue" id="cue" aria-hidden="true"></div>
+      <div class="cuelabel" id="cuelabel" role="status" aria-live="assertive">Press play to begin</div>
+    </div>
+    <div class="scriptview" id="scriptview"></div>
+  </section>
+</div>
+
+<!-- transport bar (rehearse only) -->
+<div class="transport" id="transport" style="display:none">
+  <div class="inner">
+    <button class="mylines-btn" id="mylinesBtn" style="display:none">
+      ≡ &nbsp;Jump to my line &nbsp;<span class="ml-count" id="mlCount">0</span>
+    </button>
+    <div class="myturn" id="myturn" style="display:none">
+      <button class="btn" id="hearBtn">Hear my line</button>
+      <button class="btn go" id="saidBtn">Said it &nbsp;→</button>
+    </div>
+    <div class="mainctrls">
+      <button class="iconbtn" id="prevBtn" aria-label="Previous line">⏮</button>
+      <button class="iconbtn play" id="playBtn" aria-label="Play">▶</button>
+      <button class="iconbtn" id="nextBtn" aria-label="Next line">⏭</button>
+    </div>
+    <div class="modes" role="group" aria-label="What to show on screen">
+      <button class="mode" data-mode="all" aria-pressed="true">Show all</button>
+      <button class="mode" data-mode="hideMine" aria-pressed="false">Hide my lines</button>
+      <button class="mode" data-mode="audio" aria-pressed="false">Audio only</button>
+    </div>
+    <div class="handsfree">
+      <button class="toggle" id="hfToggle" aria-pressed="false">
+        <span class="dot"></span>Hands-free
+      </button>
+      <span class="pace" id="paceCtrl" role="group" aria-label="How long to wait on your line">
+        <span class="lbl">your pause</span>
+        <button class="pacebtn" data-pace="0.75" aria-pressed="false">Tight</button>
+        <button class="pacebtn" data-pace="1" aria-pressed="true">Natural</button>
+        <button class="pacebtn" data-pace="1.4" aria-pressed="false">Roomy</button>
+      </span>
+    </div>
+    <div class="rate">
+      <span>Pace</span>
+      <input type="range" id="rate" min="0.6" max="1.3" step="0.05" value="0.95" aria-label="Speech pace">
+    </div>
+  </div>
+</div>
+
+<!-- ── My Lines bottom sheet ── -->
+<div class="ml-overlay" id="mlOverlay" role="dialog" aria-modal="true" aria-label="Jump to your line">
+  <div class="ml-sheet">
+    <div class="ml-head">
+      <span class="ml-title">Your lines</span>
+      <div class="ml-runin" role="group" aria-label="How many lines to run in from">
+        <span class="ml-lbl">run in from</span>
+        <button class="ribtn" data-n="1" aria-pressed="false">1 line</button>
+        <button class="ribtn" data-n="3" aria-pressed="false">3 lines</button>
+        <button class="ribtn" data-n="6" aria-pressed="true">6 lines</button>
+        <button class="ribtn" data-n="12" aria-pressed="false">12 lines</button>
+      </div>
+      <button class="ml-close" id="mlClose" aria-label="Close">✕</button>
+    </div>
+    <div class="ml-body">
+      <ul class="ml-list" id="mlList" role="listbox" aria-label="Your lines — tap one to jump there"></ul>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+
+const DEMO = `(A kitchen, late. MARION is at the table. DREW comes in from the rain.)
+DREW: You waited up.
+MARION: I always wait up. You know that by now.
+DREW: I didn't think you would. Not tonight.
+MARION: Sit down — you're dripping on the floor.
+DREW: Marion. I have to tell you something.
+MARION: Then tell me. I've been telling myself worse for hours.
+DREW: It wasn't his fault. None of it was his fault.
+MARION: (quietly) I never said it was.
+DREW: Then why won't you look at me?
+MARION: Because if I look at you, I'll know it's true.`;
+
+const state = {
+  lines: [],          // {speaker, text, isDirection}
+  speakers: [],
+  me: null,
+  voiceBySpeaker: {},  // name -> voiceURI
+  genderBySpeaker: {}, // name -> 'f' | 'm' | 'n'
+  myVoice: null,
+  mode: 'all',
+  idx: 0,
+  playing: false,
+  runToken: 0,
+  myResolve: null,
+  rate: 0.95,
+  handsFree: false,
+  pace: 1,            // multiplier for the gap left on your line
+};
+
+let wakeLock = null;
+
+let audioCtx = null;
+let voices = [];
+
+/* ---------- voices ---------- */
+function loadVoices(){
+  voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+}
+if(window.speechSynthesis){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = () => { loadVoices(); if(state.speakers.length) buildCast(); };
+}
+function voiceObj(uri){ return voices.find(v=>v.voiceURI===uri) || null; }
+
+/* keep one canonical spelling per character (so "All" and "ALL" don't split) */
+const _canon = {};
+function canonSpeaker(name){
+  const k = name.toLowerCase();
+  if(!_canon[k]) _canon[k] = name;
+  return _canon[k];
+}
+
+/* ---------- Word (.docx) import ---------- */
+function _clean(s){ return (s||'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim(); }
+function _name(s){ return _clean(s).replace(/^[\s.:\u2026]+/,'').replace(/[\s.:\u2026]+$/,'').trim(); }
+function _line(s){ return _clean(s).replace(/^[\s.:\u2026]+/,'').trim(); }
+
+function htmlToScript(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const items = [];
+  let lastSpeaker = null;
+  doc.querySelectorAll('p').forEach(p=>{
+    const full = _clean(p.textContent);
+    if(!full) return;
+    const inner = p.innerHTML;
+    const tmp = document.createElement('div');
+    const m = inner.match(/^\s*<strong>([\s\S]*?)<\/strong>([\s\S]*)$/i);
+    let emChars = 0;
+    p.querySelectorAll('em').forEach(e=>{ emChars += _clean(e.textContent).length; });
+    const ratio = full.length ? emChars/full.length : 0;
+
+    if(m){
+      tmp.innerHTML = m[1]; const name = _name(tmp.textContent);
+      tmp.innerHTML = m[2]; const line = _line(tmp.textContent);
+      if(!name || !line) return;          // bold-only heading (e.g. the title) — skip
+      items.push({speaker:canonSpeaker(name), text:line, isDirection:false});
+      lastSpeaker = canonSpeaker(name);
+    } else if(ratio >= 0.6){
+      items.push({speaker:null, text:'('+full.replace(/^[()]+|[()]+$/g,'')+')', isDirection:true});
+    } else {
+      const prev = items[items.length-1];
+      if(prev && !prev.isDirection){ prev.text += ' ' + full; }
+      else if(lastSpeaker){ items.push({speaker:lastSpeaker, text:full, isDirection:false}); }
+      else { items.push({speaker:null, text:'('+full+')', isDirection:true}); }
+    }
+  });
+  return items;
+}
+
+function importDocx(file){
+  if(typeof mammoth === 'undefined'){ document.getElementById('docxMsg').textContent = 'Reader didn\u2019t load — check your connection and reopen.'; return; }
+  document.getElementById('docxMsg').textContent = 'Reading \u201c'+file.name+'\u201d\u2026';
+  file.arrayBuffer().then(buf=>mammoth.convertToHtml({arrayBuffer:buf})).then(res=>{
+    const items = htmlToScript(res.value);
+    if(!items.length){ document.getElementById('docxMsg').textContent = 'Couldn\u2019t find any speeches in that file.'; return; }
+    state.lines = items;
+    state.speakers = [...new Set(items.filter(l=>!l.isDirection).map(l=>l.speaker))];
+    state.idx = 0;
+    // mirror into the editable box so it can be checked / corrected
+    document.getElementById('script').value = items.map(l=>l.isDirection ? l.text : (l.speaker+': '+l.text)).join('\n');
+    const nSp = items.filter(l=>!l.isDirection).length, nDir = items.filter(l=>l.isDirection).length;
+    document.getElementById('docxMsg').textContent = nSp+' speeches, '+nDir+' directions, '+state.speakers.length+' parts. Check it below, then cast it.';
+    msg('');
+    document.getElementById('castPanel').style.display='block';
+    buildCast();
+    document.getElementById('castPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  }).catch(()=>{ document.getElementById('docxMsg').textContent = 'Sorry — that file couldn\u2019t be read.'; });
+}
+
+/* ---------- parsing ---------- */
+function parseScript(raw){
+  const out=[];
+  const lines = raw.replace(/\r/g,'').split('\n');
+  let last=null;
+  for(let l of lines){
+    const t=l.trim();
+    if(!t) continue;
+    // a whole-line stage direction
+    if(/^\(.*\)$/.test(t) || /^\[.*\]$/.test(t)){
+      out.push({speaker:null,text:t,isDirection:true});
+      last=null;continue;
+    }
+    const m = t.match(/^([\p{Lu}\d][\p{L}\d .,'’&\/-]{0,34}?):\s*(.+)$/u);
+    if(m){
+      out.push({speaker:canonSpeaker(m[1].trim()),text:m[2].trim(),isDirection:false});
+      last=out[out.length-1];
+    }else if(last){
+      last.text += ' ' + t;
+    }else{
+      out.push({speaker:'?',text:t,isDirection:false});
+      last=out[out.length-1];
+    }
+  }
+  return out;
+}
+
+function doParse(raw){
+  const lines = parseScript(raw);
+  if(!lines.length){ msg('Nothing to read — paste a script or load the demo.'); return false; }
+  state.lines = lines;
+  state.speakers = [...new Set(lines.filter(l=>!l.isDirection && l.speaker!=='?').map(l=>l.speaker))];
+  state.idx=0;
+  if(!state.speakers.length){ msg('Couldn\'t spot any character names. Each speech needs "NAME: ..."'); return false; }
+  msg(state.speakers.length + ' parts, ' + lines.filter(l=>!l.isDirection).length + ' speeches.');
+  return true;
+}
+function msg(t){ document.getElementById('parseMsg').textContent = t; }
+
+/* ---------- girl/boy recognition for voices ---------- */
+const FEMALE_NAMES = new Set("ada agnes alice amanda amber amy anna anne annie audrey ava barbara beatrice bella beth betty brenda carol caroline catherine charlotte chloe claire clara daisy diana dorothy edith eleanor elizabeth ella ellen emily emma esther eve evelyn fiona florence frances gail gemma grace hannah harriet hazel heather helen holly irene isabel isabella jane janet jean jennifer jess jessica joan joanna josephine joyce judith julia julie karen kate katherine kathleen katie kelly lara laura lauren leah lily linda lisa lottie louise lucy lydia mabel maggie margaret maria marion martha mary maud may megan mia millie molly nancy naomi nell nina nora olive olivia pamela patricia paula pauline pearl peggy penelope phoebe polly poppy rachel rebecca rita rose rosie ruth sally sandra sarah sharon sheila sophia sophie stella susan susie tess tessa tina tracey ursula vera victoria violet virginia wendy winifred zoe".split(" "));
+const MALE_NAMES = new Set("aaron abraham adam adrian alan albert alexander alfie alfred andrew anthony archie arthur barry ben benjamin bernard bert bill bob brian bruce caleb carl charles charlie chris christopher clive colin craig daniel dave david dennis derek dominic donald douglas duncan dylan eddie edward edmund edwin eric ernest finn frank fred frederick gary gavin geoffrey george gerald gordon graham harold harry henry herbert howard hugh hugo ian isaac jack jacob jake james jason jeffrey jeremy jim joe john jonathan joseph joshua keith kenneth kevin lawrence leo leonard lewis liam louis luke malcolm marcus mark martin mason matthew max michael miles nathan neil nicholas nigel noah norman oliver oscar owen patrick paul peter philip ralph raymond reg reginald richard robert roger ronald roy rupert ryan sam samuel scott sebastian sidney simon stanley stephen steven stuart terence terry theodore thomas timothy toby tom tony trevor victor vincent walter warren wayne wilfred william".split(" "));
+const FEMALE_ROLE = /\b(queen|princess|lady|dame|mrs|miss|ms|mother|mum|mam|grandmother|granny|nan|sister|nun|witch|hag|maid|maiden|girl|woman|women|widow|duchess|countess|nurse|aunt|auntie|daughter|wife|fairy|goddess|mermaid)\b/;
+const MALE_ROLE   = /\b(king|prince|lord|sir|mr|master|father|dad|grandfather|grandpa|brother|monk|priest|wizard|boy|man|men|duke|count|earl|baron|knight|soldier|guard|footman|butler|uncle|son|husband|giant|ogre|huntsman|sergeant|captain|constable|colonel|general)\b/;
+
+function classifyOne(lc){
+  if(FEMALE_ROLE.test(lc)) return 'f';
+  if(MALE_ROLE.test(lc)) return 'm';
+  for(const t of lc.split(/[^a-z]+/)){ if(FEMALE_NAMES.has(t)) return 'f'; if(MALE_NAMES.has(t)) return 'm'; }
+  return 'n';
+}
+function classifyChar(name){
+  const lc = name.toLowerCase();
+  if(/[&,]|\band\b/.test(lc)){                       // group cue, e.g. "Susan and Lucy"
+    const gs = new Set(lc.split(/\s*(?:&|,|\band\b)\s*/).filter(Boolean).map(classifyOne).filter(g=>g!=='n'));
+    return gs.size===1 ? [...gs][0] : 'n';
+  }
+  return classifyOne(lc);
+}
+
+const VOICE_F = new Set("samantha karen moira tessa fiona victoria serena allison ava susan zoe kate catherine martha nicky veena zira hazel heera eva amelie anna ellen laura sara alice alva carmit ioana joana kanya kyoko lekha luciana mariska melina milena monica nora paulina yuna tingting tessa".split(" "));
+const VOICE_M = new Set("alex daniel fred rishi aaron arthur gordon oliver thomas george david mark james diego jorge juan luca maged xander yannick reed".split(" "));
+function classifyVoice(v){
+  const n = v.name.toLowerCase();
+  if(/\bfemale\b|\bwoman\b|\bgirl\b/.test(n)) return 'f';
+  if(/\bmale\b|\bman\b|\bboy\b/.test(n)) return 'm';
+  for(const t of n.split(/[^a-z]+/)){ if(VOICE_F.has(t)) return 'f'; if(VOICE_M.has(t)) return 'm'; }
+  return 'n';
+}
+
+function initGenders(){
+  state.speakers.forEach(s=>{ if(!state.genderBySpeaker[s]) state.genderBySpeaker[s]=classifyChar(s); });
+}
+function assignVoices(){
+  if(!voices.length) return;
+  const en = v => /^en/i.test(v.lang);
+  const pools = {f:[],m:[],n:[]};
+  voices.forEach(v=>pools[classifyVoice(v)].push(v));
+  for(const k in pools) pools[k].sort((a,b)=>(en(b)?1:0)-(en(a)?1:0));   // English voices first
+  const idx = {f:0,m:0,n:0};
+  const pick = g => {
+    const order = g==='f'?['f','n','m'] : g==='m'?['m','n','f'] : ['n','m','f'];
+    for(const k of order){ if(pools[k].length){ const v=pools[k][idx[k]++ % pools[k].length]; return v.voiceURI; } }
+    return '';
+  };
+  if(!state.myVoice) state.myVoice = pick(state.genderBySpeaker[state.me]||'n');
+  state.speakers.filter(s=>s!==state.me).forEach(s=>{
+    if(!state.voiceBySpeaker[s]) state.voiceBySpeaker[s] = pick(state.genderBySpeaker[s]||'n');
+  });
+}
+const GEN_LABEL = {f:'Girl', m:'Boy', n:'Any'};
+
+/* ---------- cast UI ---------- */
+function buildCast(){
+  const meSel=document.getElementById('meSelect');
+  meSel.innerHTML = state.speakers.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if(!state.me || !state.speakers.includes(state.me)) state.me = state.speakers[0];
+  meSel.value = state.me;
+
+  initGenders();
+  assignVoices();
+
+  const others = state.speakers.filter(s=>s!==state.me);
+  const vOpts = ['<option value="">— device default —</option>']
+    .concat(voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`)).join('');
+
+  const cast=document.getElementById('cast');
+  cast.innerHTML = others.map(s=>{
+    const g = state.genderBySpeaker[s] || 'n';
+    return `<div class="castrow">
+      <div class="name">${esc(s)}</div>
+      <button class="genbtn ${g}" data-speaker="${esc(s)}" title="Tap to switch girl / boy / any" aria-label="Voice for ${esc(s)}: ${GEN_LABEL[g]}. Tap to change.">${GEN_LABEL[g]}</button>
+      <select data-speaker="${esc(s)}" class="voiceSel" aria-label="Voice file for ${esc(s)}">${vOpts}</select>
+    </div>`;
+  }).join('') || `<p class="hint">You're the only voice in this scene — there's no one else to read.</p>`;
+
+  cast.querySelectorAll('.voiceSel').forEach(sel=>{
+    const sp=sel.dataset.speaker;
+    sel.value = state.voiceBySpeaker[sp] || '';
+    sel.addEventListener('change',()=>{ state.voiceBySpeaker[sp]=sel.value; });   // manual choice sticks
+  });
+  cast.querySelectorAll('.genbtn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const s=b.dataset.speaker, cur=state.genderBySpeaker[s]||'n';
+      state.genderBySpeaker[s] = cur==='f'?'m' : cur==='m'?'n' : 'f';
+      state.voiceBySpeaker[s] = '';                 // re-suggest a matching voice
+      if(s===state.me) state.myVoice='';
+      buildCast();
+    });
+  });
+}
+
+/* ---------- audio cue ---------- */
+function ensureAudio(){
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+}
+function playCue(){
+  if(!audioCtx) return;
+  const t=audioCtx.currentTime;
+  [[784,0],[1175,0.13]].forEach(([f,dt])=>{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+dt);
+    g.gain.linearRampToValueAtTime(0.22,t+dt+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dt+0.42);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t+dt); o.stop(t+dt+0.5);
+  });
+}
+
+/* ---------- speech ---------- */
+function strip(text){ return text.replace(/\([^)]*\)/g,'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim(); }
+function speak(text, voiceURI){
+  return new Promise(res=>{
+    if(!window.speechSynthesis){ setTimeout(res, 900); return; }
+    const clean=strip(text);
+    if(!clean){ res(); return; }
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(clean);
+    const v=voiceObj(voiceURI); if(v) u.voice=v;
+    u.rate=state.rate; u.pitch=1;
+    u.onend=res; u.onerror=res;
+    speechSynthesis.speak(u);
+  });
+}
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+
+/* keep the screen awake so playback survives propped on a counter */
+async function requestWake(){
+  try{ if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); } }catch(e){}
+}
+function releaseWake(){ try{ if(wakeLock) wakeLock.release(); }catch(e){} wakeLock=null; }
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && state.playing) requestWake();
+});
+
+/* room to deliver your own line, sized to its length */
+function deliveryMs(text){
+  const words = strip(text).split(/\s+/).filter(Boolean).length || 1;
+  const ms = (words / 125) * 60000 / state.rate;   // ~125 wpm, scaled by chosen pace
+  return Math.round((ms + 900) * state.pace);
+}
+
+/* ---------- render ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtText(t){ return esc(t).replace(/(\([^)]*\)|\[[^\]]*\])/g,'<span class="paren">$1</span>'); }
+
+function renderScript(){
+  const v=document.getElementById('scriptview');
+  v.innerHTML = state.lines.map((l,i)=>{
+    const mine = !l.isDirection && l.speaker===state.me;
+    const active = i===state.idx;
+    let cls='ln'+(l.isDirection?' dir':'')+(mine?' mine':'')+(active?' active':'');
+    let hide=false;
+    if(!l.isDirection){
+      if(state.mode==='audio') hide=true;
+      else if(state.mode==='hideMine' && mine && !l._revealed) hide=true;
+    }
+    if(hide) cls+=' hidden';
+    const sp = l.isDirection ? '' : `<span class="sp">${esc(l.speaker)}${mine?' · you':''}</span>`;
+    const mask = '·'.repeat(Math.min(40, Math.max(8, strip(l.text).length)));
+    return `<div class="${cls}" data-i="${i}">${sp}<span class="tx" data-mask="${mask}">${fmtText(l.text)}</span></div>`;
+  }).join('');
+  const act=v.querySelector('.ln.active');
+  if(act) act.scrollIntoView({block:'center',behavior:'smooth'});
+}
+
+function setCue(stateName,label,labelCls){
+  const c=document.getElementById('cue');
+  c.className='cue'+(stateName?' '+stateName:'');
+  const cl=document.getElementById('cuelabel');
+  cl.textContent=label; cl.className='cuelabel'+(labelCls?' '+labelCls:'');
+}
+function showMyTurn(on){ document.getElementById('myturn').style.display=on?'flex':'none'; }
+
+/* ---------- playback loop ---------- */
+async function runFrom(i){
+  const token = ++state.runToken;
+  state.idx=i; state.playing=true;
+  requestWake();
+  document.getElementById('playBtn').textContent='⏸';
+  document.getElementById('playBtn').setAttribute('aria-label','Pause');
+
+  while(state.playing && token===state.runToken && state.idx < state.lines.length){
+    const l=state.lines[state.idx];
+    renderScript();
+
+    if(l.isDirection){
+      setCue('', l.text, 'other'); showMyTurn(false);
+      await wait(1100);
+    } else if(l.speaker===state.me){
+      showMyTurn(true);
+      setCue('green','Your line — go', 'go');
+      playCue();
+      if(state.handsFree){
+        l._revealed = true;
+        await Promise.race([ wait(deliveryMs(l.text)), new Promise(res=>{ state.myResolve=res; }) ]);
+      } else {
+        await new Promise(res=>{ state.myResolve=res; });
+      }
+      state.myResolve=null;
+      showMyTurn(false);
+    } else {
+      showMyTurn(false);
+      setCue('amber', l.speaker, 'other');
+      await speak(l.text, state.voiceBySpeaker[l.speaker]);
+      await wait(220);
+    }
+    if(!state.playing || token!==state.runToken) return;
+    state.idx++;
+  }
+  if(token===state.runToken && state.idx>=state.lines.length) finish();
+}
+function finish(){
+  state.playing=false; state.idx=state.lines.length-1;
+  releaseWake();
+  setCue('done','End of scene — curtain', 'other');
+  showMyTurn(false);
+  document.getElementById('playBtn').textContent='↺';
+  document.getElementById('playBtn').setAttribute('aria-label','Start again');
+}
+function pause(){
+  state.playing=false; state.runToken++;
+  releaseWake();
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  if(state.myResolve){ state.myResolve(); state.myResolve=null; }
+  showMyTurn(false);
+  document.getElementById('playBtn').textContent='▶';
+  document.getElementById('playBtn').setAttribute('aria-label','Play');
+  setCue('', 'Paused', '');
+}
+function togglePlay(){
+  ensureAudio();
+  if(state.playing){ pause(); return; }
+  let start=state.idx;
+  if(start>=state.lines.length-1 && document.getElementById('playBtn').textContent==='↺') start=0;
+  runFrom(start);
+}
+
+/* ---------- controls ---------- */
+function go(view){
+  const setup=view==='setup';
+  document.getElementById('setup').style.display=setup?'block':'none';
+  document.getElementById('rehearse').style.display=setup?'none':'block';
+  document.getElementById('transport').style.display=setup?'none':'block';
+  document.getElementById('tab-setup').setAttribute('aria-selected',setup);
+  document.getElementById('tab-rehearse').setAttribute('aria-selected',!setup);
+  if(!setup){
+    renderScript();
+    setCue('', 'Press play to begin', '');
+    buildMyLines();   // populates the count badge and shows the button
+  } else if(state.playing) pause();
+}
+
+document.getElementById('tab-setup').onclick=()=>go('setup');
+document.getElementById('tab-rehearse').onclick=()=>{ if(state.lines.length) go('rehearse'); };
+
+document.getElementById('docxBtn').onclick=()=>document.getElementById('docxInput').click();
+document.getElementById('docxInput').onchange=e=>{ const f=e.target.files[0]; if(f) importDocx(f); e.target.value=''; };
+
+document.getElementById('demoBtn').onclick=()=>{
+  document.getElementById('script').value=DEMO;
+  if(doParse(DEMO)){ document.getElementById('castPanel').style.display='block'; buildCast(); }
+};
+document.getElementById('parseBtn').onclick=()=>{
+  const raw=document.getElementById('script').value;
+  if(doParse(raw)){ document.getElementById('castPanel').style.display='block'; buildCast(); }
+};
+document.getElementById('meSelect').onchange=e=>{ state.me=e.target.value; state.myVoice=''; buildCast(); };
+document.getElementById('goRehearse').onclick=()=>go('rehearse');
+
+document.getElementById('playBtn').onclick=togglePlay;
+document.getElementById('prevBtn').onclick=()=>{ const i=Math.max(0,state.idx-1); pause(); state.idx=i; renderScript(); setCue('',state.lines[i].isDirection?state.lines[i].text:(state.lines[i].speaker===state.me?'Your line':state.lines[i].speaker), state.lines[i].speaker===state.me?'go':'other'); };
+document.getElementById('nextBtn').onclick=()=>{ const i=Math.min(state.lines.length-1,state.idx+1); pause(); state.idx=i; renderScript(); };
+
+document.getElementById('hearBtn').onclick=async ()=>{
+  const l=state.lines[state.idx];
+  if(l){ const r=state.rate; await speak(l.text, state.myVoice || state.voiceBySpeaker[l.speaker]); }
+};
+document.getElementById('saidBtn').onclick=()=>{
+  const l=state.lines[state.idx];
+  if(l) l._revealed=true;
+  if(state.myResolve) state.myResolve();
+};
+
+document.querySelectorAll('.mode').forEach(b=>{
+  b.onclick=()=>{
+    state.mode=b.dataset.mode;
+    document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    renderScript();
+  };
+});
+document.getElementById('rate').oninput=e=>{ state.rate=parseFloat(e.target.value); };
+
+document.getElementById('hfToggle').onclick=function(){
+  state.handsFree=!state.handsFree;
+  this.setAttribute('aria-pressed', state.handsFree);
+  document.getElementById('paceCtrl').classList.toggle('on', state.handsFree);
+  if(state.handsFree && state.myResolve){ state.myResolve(); }
+};
+document.querySelectorAll('.pacebtn').forEach(b=>{
+  b.onclick=()=>{
+    state.pace=parseFloat(b.dataset.pace);
+    document.querySelectorAll('.pacebtn').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  };
+});
+
+/* ---------- My Lines navigator ---------- */
+let runInDepth = 6;   // dialogue lines to step back before the selected line
+
+/* Return the script index to start from so we hear `depth` dialogue lines
+   before line[targetIdx], stopping at the top of the script. */
+function calcRunIn(targetIdx, depth){
+  let counted = 0, i = targetIdx - 1;
+  while(i > 0 && counted < depth){
+    if(!state.lines[i].isDirection) counted++;
+    i--;
+  }
+  // i is now one step too far back — step forward once if we've counted enough
+  return (counted >= depth) ? i + 1 : 0;
+}
+
+/* Build and show the index of your own lines */
+function buildMyLines(){
+  const myLines = state.lines.map((l,i)=>({...l,i})).filter(l=>!l.isDirection && l.speaker===state.me);
+  const count = myLines.length;
+  document.getElementById('mlCount').textContent = count;
+  document.getElementById('mylinesBtn').style.display = count ? 'flex' : 'none';
+
+  const ul = document.getElementById('mlList');
+  ul.innerHTML = myLines.map((l, n)=>{
+    const words = strip(l.text).split(/\s+/).filter(Boolean);
+    const preview = words.slice(0,10).join(' ') + (words.length > 10 ? '…' : '');
+    // Find what the previous non-direction speech was — that's the cue line
+    let cueText = '';
+    for(let k = l.i - 1; k >= 0; k--){
+      if(!state.lines[k].isDirection && state.lines[k].speaker !== state.me){ cueText = state.lines[k].speaker; break; }
+    }
+    const isCurrent = l.i >= state.idx && (n === 0 || myLines[n-1].i < state.idx);
+    return `<li class="ml-item${isCurrent?' current':''}" data-lineidx="${l.i}" role="option" aria-label="Line ${n+1} of ${count}: ${preview}">
+      <span class="ml-num">${n+1}<br><span style="font-size:9px;opacity:.55">of ${count}</span></span>
+      <span class="ml-words">${esc(preview)}${cueText?`<em>cue: ${esc(cueText)}</em>`:''}</span>
+    </li>`;
+  }).join('') || '<li style="padding:20px 16px;color:var(--muted);font-size:14px">No lines found for this character.</li>';
+
+  ul.querySelectorAll('.ml-item').forEach(li=>{
+    li.onclick=()=>{
+      const target = parseInt(li.dataset.lineidx, 10);
+      const start = calcRunIn(target, runInDepth);
+      closeMyLines();
+      pause();
+      state.idx = start;
+      renderScript();
+      ensureAudio();
+      // brief moment so the sheet is gone before audio starts
+      setTimeout(()=>runFrom(start), 180);
+    };
+  });
+}
+
+function openMyLines(){
+  buildMyLines();
+  const ov = document.getElementById('mlOverlay');
+  ov.hidden = false;
+  requestAnimationFrame(()=>ov.classList.add('open'));
+  document.getElementById('mlClose').focus();
+}
+function closeMyLines(){
+  const ov = document.getElementById('mlOverlay');
+  ov.classList.remove('open');
+  setTimeout(()=>{ ov.hidden=true; }, 280);
+  document.getElementById('mylinesBtn').focus();
+}
+
+document.getElementById('mylinesBtn').onclick = openMyLines;
+document.getElementById('mlClose').onclick = closeMyLines;
+document.getElementById('mlOverlay').onclick = e=>{ if(e.target===e.currentTarget) closeMyLines(); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !document.getElementById('mlOverlay').hidden) closeMyLines(); });
+
+document.querySelectorAll('.ribtn').forEach(b=>{
+  b.onclick=()=>{
+    runInDepth = parseInt(b.dataset.n, 10);
+    document.querySelectorAll('.ribtn').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  };
+});
+
+/* keep bottom clearance exactly tall enough for the transport bar,
+   recalculated whenever its height changes (e.g. my-turn buttons appear) */
+(function(){
+  const bar = document.getElementById('transport');
+  function update(){
+    const h = bar.offsetHeight;
+    // add a comfortable 24 px breath + safe-area handled by env()
+    document.documentElement.style.setProperty(
+      '--transport-clearance',
+      'calc(' + (h + 24) + 'px + env(safe-area-inset-bottom))'
+    );
+  }
+  if(typeof ResizeObserver !== 'undefined'){
+    new ResizeObserver(update).observe(bar);
+  }
+  // also update on visibility toggle (transport starts hidden)
+  const origGo = go;
+  window.addEventListener('resize', update);
+  update();
+})();
+
+/* preload demo so Rehearse works straight away */
+document.getElementById('script').value=DEMO;
+doParse(DEMO);
+document.getElementById('castPanel').style.display='block';
+buildCast();
+</script>
+</body>
+</html>
