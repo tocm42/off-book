@@ -507,6 +507,7 @@ function importDocx(file){
     msg('');
     document.getElementById('castPanel').style.display='block';
     buildCast();
+    saveState();
     document.getElementById('castPanel').scrollIntoView({behavior:'smooth',block:'start'});
   }).catch(()=>{ document.getElementById('docxMsg').textContent = 'Sorry — that file couldn\u2019t be read.'; });
 }
@@ -630,7 +631,7 @@ function buildCast(){
   cast.querySelectorAll('.voiceSel').forEach(sel=>{
     const sp=sel.dataset.speaker;
     sel.value = state.voiceBySpeaker[sp] || '';
-    sel.addEventListener('change',()=>{ state.voiceBySpeaker[sp]=sel.value; });   // manual choice sticks
+    sel.addEventListener('change',()=>{ state.voiceBySpeaker[sp]=sel.value; saveState(); });   // manual choice sticks
   });
   cast.querySelectorAll('.genbtn').forEach(b=>{
     b.addEventListener('click',()=>{
@@ -639,6 +640,7 @@ function buildCast(){
       state.voiceBySpeaker[s] = '';                 // re-suggest a matching voice
       if(s===state.me) state.myVoice='';
       buildCast();
+      saveState();
     });
   });
 }
@@ -773,6 +775,7 @@ async function runFrom(i){
     }
     if(!state.playing || token!==state.runToken) return;
     state.idx++;
+    saveState();
   }
   if(token===state.runToken && state.idx>=state.lines.length) finish();
 }
@@ -783,6 +786,7 @@ function finish(){
   showMyTurn(false);
   setPlayIcon('replay');
   document.getElementById('playBtn').setAttribute('aria-label','Start again');
+  saveState();
 }
 function pause(){
   state.playing=false; state.runToken++;
@@ -793,6 +797,7 @@ function pause(){
   setPlayIcon('play');
   document.getElementById('playBtn').setAttribute('aria-label','Play');
   setCue('', 'Paused', '');
+  saveState();
 }
 function togglePlay(){
   ensureAudio();
@@ -825,18 +830,18 @@ document.getElementById('docxInput').onchange=e=>{ const f=e.target.files[0]; if
 
 document.getElementById('demoBtn').onclick=()=>{
   document.getElementById('script').value=DEMO;
-  if(doParse(DEMO)){ document.getElementById('castPanel').style.display='block'; buildCast(); }
+  if(doParse(DEMO)){ document.getElementById('castPanel').style.display='block'; buildCast(); saveState(); }
 };
 document.getElementById('parseBtn').onclick=()=>{
   const raw=document.getElementById('script').value;
-  if(doParse(raw)){ document.getElementById('castPanel').style.display='block'; buildCast(); }
+  if(doParse(raw)){ document.getElementById('castPanel').style.display='block'; buildCast(); saveState(); }
 };
-document.getElementById('meSelect').onchange=e=>{ state.me=e.target.value; state.myVoice=''; buildCast(); };
+document.getElementById('meSelect').onchange=e=>{ state.me=e.target.value; state.myVoice=''; buildCast(); saveState(); };
 document.getElementById('goRehearse').onclick=()=>go('rehearse');
 
 document.getElementById('playBtn').onclick=togglePlay;
-document.getElementById('prevBtn').onclick=()=>{ const i=Math.max(0,state.idx-1); pause(); state.idx=i; renderScript(); setCue('',state.lines[i].isDirection?state.lines[i].text:(state.lines[i].speaker===state.me?'Your line':state.lines[i].speaker), state.lines[i].speaker===state.me?'go':'other'); };
-document.getElementById('nextBtn').onclick=()=>{ const i=Math.min(state.lines.length-1,state.idx+1); pause(); state.idx=i; renderScript(); };
+document.getElementById('prevBtn').onclick=()=>{ const i=Math.max(0,state.idx-1); pause(); state.idx=i; renderScript(); setCue('',state.lines[i].isDirection?state.lines[i].text:(state.lines[i].speaker===state.me?'Your line':state.lines[i].speaker), state.lines[i].speaker===state.me?'go':'other'); saveState(); };
+document.getElementById('nextBtn').onclick=()=>{ const i=Math.min(state.lines.length-1,state.idx+1); pause(); state.idx=i; renderScript(); saveState(); };
 
 document.getElementById('hearBtn').onclick=async ()=>{
   const l=state.lines[state.idx];
@@ -853,20 +858,23 @@ document.querySelectorAll('.mode').forEach(b=>{
     state.mode=b.dataset.mode;
     document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed', x===b));
     renderScript();
+    saveState();
   };
 });
-document.getElementById('rate').oninput=e=>{ state.rate=parseFloat(e.target.value); };
+document.getElementById('rate').oninput=e=>{ state.rate=parseFloat(e.target.value); saveState(); };
 
 document.getElementById('hfToggle').onclick=function(){
   state.handsFree=!state.handsFree;
   this.setAttribute('aria-pressed', state.handsFree);
   document.getElementById('paceCtrl').classList.toggle('on', state.handsFree);
   if(state.handsFree && state.myResolve){ state.myResolve(); }
+  saveState();
 };
 document.querySelectorAll('.pacebtn').forEach(b=>{
   b.onclick=()=>{
     state.pace=parseFloat(b.dataset.pace);
     document.querySelectorAll('.pacebtn').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    saveState();
   };
 });
 
@@ -915,6 +923,7 @@ function buildMyLines(){
       closeMyLines();
       pause();
       state.idx = start;
+      saveState();
       renderScript();
       ensureAudio();
       // brief moment so the sheet is gone before audio starts
@@ -946,6 +955,7 @@ document.querySelectorAll('.ribtn').forEach(b=>{
   b.onclick=()=>{
     runInDepth = parseInt(b.dataset.n, 10);
     document.querySelectorAll('.ribtn').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    saveState();
   };
 });
 
@@ -970,11 +980,81 @@ document.querySelectorAll('.ribtn').forEach(b=>{
   update();
 })();
 
-/* preload demo so Rehearse works straight away */
-document.getElementById('script').value=DEMO;
-doParse(DEMO);
-document.getElementById('castPanel').style.display='block';
-buildCast();
+/* ---------- remember the last session ---------- */
+const STORE_KEY = 'offbook.session.v1';
+
+function saveState(){
+  try{
+    const data = {
+      raw: document.getElementById('script').value,
+      lines: state.lines.map(l=>({speaker:l.speaker, text:l.text, isDirection:l.isDirection})),
+      speakers: state.speakers,
+      me: state.me,
+      voiceBySpeaker: state.voiceBySpeaker,
+      genderBySpeaker: state.genderBySpeaker,
+      myVoice: state.myVoice,
+      mode: state.mode,
+      idx: state.idx,
+      rate: state.rate,
+      handsFree: state.handsFree,
+      pace: state.pace,
+      runInDepth: runInDepth,
+      savedAt: Date.now(),
+    };
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  }catch(e){}
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    if(!d || !Array.isArray(d.lines) || !d.lines.length) return false;
+    state.lines = d.lines.map(l=>({speaker:l.speaker, text:l.text, isDirection:l.isDirection}));
+    state.speakers = (d.speakers && d.speakers.length)
+      ? d.speakers
+      : [...new Set(state.lines.filter(l=>!l.isDirection).map(l=>l.speaker))];
+    state.speakers.forEach(s=>canonSpeaker(s));   // keep canonical spellings consistent
+    state.voiceBySpeaker = d.voiceBySpeaker || {};
+    state.genderBySpeaker = d.genderBySpeaker || {};
+    state.myVoice = d.myVoice || null;
+    state.me = (d.me && state.speakers.includes(d.me)) ? d.me : state.speakers[0];
+    state.mode = d.mode || 'all';
+    state.idx = Math.max(0, Math.min(d.idx|0, state.lines.length-1));
+    state.rate = (typeof d.rate==='number') ? d.rate : 0.95;
+    state.handsFree = !!d.handsFree;
+    state.pace = (typeof d.pace==='number') ? d.pace : 1;
+    if(typeof d.runInDepth==='number') runInDepth = d.runInDepth;
+    document.getElementById('script').value = d.raw ||
+      state.lines.map(l=>l.isDirection ? l.text : (l.speaker+': '+l.text)).join('\n');
+    return true;
+  }catch(e){ return false; }
+}
+
+/* reflect restored settings onto the rehearse-bar controls */
+function syncControls(){
+  const rate=document.getElementById('rate'); if(rate) rate.value=state.rate;
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.mode===state.mode)));
+  const hf=document.getElementById('hfToggle');
+  hf.setAttribute('aria-pressed', String(state.handsFree));
+  document.getElementById('paceCtrl').classList.toggle('on', state.handsFree);
+  document.querySelectorAll('.pacebtn').forEach(b=>b.setAttribute('aria-pressed', String(parseFloat(b.dataset.pace)===state.pace)));
+  document.querySelectorAll('.ribtn').forEach(b=>b.setAttribute('aria-pressed', String(parseInt(b.dataset.n,10)===runInDepth)));
+}
+
+/* ---------- startup: restore last session, else load the demo ---------- */
+if(loadState()){
+  document.getElementById('castPanel').style.display='block';
+  buildCast();
+  syncControls();
+  msg(state.speakers.length + ' parts, ' + state.lines.filter(l=>!l.isDirection).length + ' speeches — picked up where you left off.');
+}else{
+  document.getElementById('script').value=DEMO;
+  doParse(DEMO);
+  document.getElementById('castPanel').style.display='block';
+  buildCast();
+}
 </script>
 </body>
 </html>
